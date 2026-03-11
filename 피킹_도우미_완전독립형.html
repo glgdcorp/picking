@@ -336,9 +336,8 @@ function startPicking(filename) {
   document.getElementById('picking-screen').style.display = 'flex';
   updateCard();
   renderList();
-  setTimeout(() => { speakCurrent(); }, 500);
-  // 음성인식 자동 ON 표시
-  autoRestart = true;
+  autoRestart = true; // 자동 재시작 ON
+  setTimeout(() => { speakCurrent(); }, 500); // TTS 읽고 → 자동으로 음성인식 시작
 }
 
 // ── 카드 업데이트 ──
@@ -474,19 +473,21 @@ function setVoiceTxt(txt, cls='') {
 
 // ── 다음 ──
 function goNext() {
-  stopVoice();
+  if (recog) recog.abort(); // 인식만 중단, autoRestart는 유지
+  listening = false;
   showToast('✅ OK!');
   idx++;
   if (idx >= ITEMS.length) { showDone(); return; }
   updateCard();
-  setTimeout(() => speakCurrent(), 350);
+  setTimeout(() => speakCurrent(), 350); // TTS 읽고 → 자동으로 음성인식 재시작
 }
 
 // ── 다시 ──
 function retrySpeak() {
-  stopVoice();
+  if (recog) recog.abort(); // 인식만 중단, autoRestart는 유지
+  listening = false;
   showToast('🔁 다시 읽어드릴게요');
-  setTimeout(() => speakCurrent(), 300);
+  setTimeout(() => speakCurrent(), 300); // TTS 읽고 → 자동으로 음성인식 재시작
 }
 
 // ── 완료 ──
