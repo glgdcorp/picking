@@ -312,7 +312,7 @@ const numToKo = {'0':'영','1':'일','2':'이','3':'삼','4':'사','5':'오','6'
 
 function buildSpeechText(item) {
   const parts = item.raw.split('-');
-  if (parts.length < 3) return `${item.raw}, 수량 ${item.qty}개`;
+  if (parts.length < 3) return `${item.raw}, ${item.qty}개`;
 
   const brand = parts[0];                          // 브론
   const catRaw = parts[1];                         // @JP, @TS, TS, AC 등
@@ -326,7 +326,7 @@ function buildSpeechText(item) {
   // 번호 낱자 읽기: 556 → 오오육
   const numSpoken = lastNum.split('').map(d => numToKo[d] || d).join('');
 
-  return `${brand}, ${catSpoken} ${numSpoken}번, 수량 ${item.qty}개`;
+  return `${brand}, ${catSpoken} ${numSpoken}번, ${item.qty}개`;
 }
 
 // ── 피킹 시작 ──
@@ -537,6 +537,30 @@ function showToast(msg, isRed=false) {
 }
 
 window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+
+// ── 화면 꺼짐 방지 (WakeLock) ──
+let wakeLock = null;
+
+async function requestWakeLock() {
+  if ('wakeLock' in navigator) {
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      console.log('화면 꺼짐 방지 ON');
+    } catch (err) {
+      console.log('WakeLock 실패:', err);
+    }
+  }
+}
+
+// 화면이 다시 보일 때 자동 재취득
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'visible' && wakeLock === null) {
+    await requestWakeLock();
+  }
+});
+
+// 페이지 로드 시 바로 실행
+requestWakeLock();
 </script>
 </body>
 </html>
