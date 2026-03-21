@@ -218,7 +218,7 @@
       <button class="mic-btn" id="mic-btn" onclick="toggleVoice()">🎤</button>
       <div class="voice-info">
         <div class="voice-txt" id="voice-txt">🎤 버튼을 눌러 음성인식 시작</div>
-        <div class="voice-hint">"OK"·"다음" → 다음 항목 &nbsp;|&nbsp; "다시" → 반복 &nbsp;|&nbsp; 🔴 누르면 OFF</div>
+        <div class="voice-hint">"다음" → 다음 항목 &nbsp;|&nbsp; "다시" → 반복 &nbsp;|&nbsp; 🔴 누르면 OFF</div>
       </div>
     </div>
 
@@ -326,7 +326,7 @@ function buildSpeechText(item) {
   // 번호 낱자 읽기: 556 → 오오육
   const numSpoken = lastNum.split('').map(d => numToKo[d] || d).join('');
 
-  return `${brand}, ${catSpoken} ${numSpoken}번, ${item.qty}개`;
+  return `${catSpoken} ${numSpoken}번, ${item.qty}개`;
 }
 
 // ── 피킹 시작 ──
@@ -379,7 +379,7 @@ function speakCurrent() {
   window.speechSynthesis.cancel();
   const text = buildSpeechText(ITEMS[idx]);
   const utt = new SpeechSynthesisUtterance(text);
-  utt.lang = 'ko-KR'; utt.rate = 0.88; utt.pitch = 1.0; utt.volume = 1.0;
+  utt.lang = 'ko-KR'; utt.rate = 1.15; utt.pitch = 1.0; utt.volume = 1.0;
   const voices = window.speechSynthesis.getVoices();
   const ko = voices.find(v => v.lang === 'ko-KR') || voices.find(v => v.lang.startsWith('ko'));
   if (ko) utt.voice = ko;
@@ -417,7 +417,7 @@ function startVoice() {
     listening = true;
     document.getElementById('mic-btn').classList.add('listening');
     document.getElementById('mic-btn').textContent = '🔴';
-    setVoiceTxt('🎤 항상 듣는 중... "OK" 또는 "다시"');
+    setVoiceTxt('🎤 항상 듣는 중... "다음" 또는 "다시"');
   };
 
   recog.onresult = (e) => {
