@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>📦 피킹 도우미</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Bebas+Neue&display=swap');
+  :root {
+    --bg: #0d1117; --panel: #161b22; --border: #30363d;
+    --accent: #f0a500; --accent2: #ff6b35;
+    --green: #3fb950; --red: #f85149; --blue: #58a6ff;
+    --text: #e6edf3; --muted: #7d8590;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: 'Noto Sans KR', sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+
+  header {
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 12px 16px; display: flex; align-items: center;
+    justify-content: space-between; position: sticky; top: 0; z-index: 100;
+  }
+  .logo { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; letter-spacing: 2px; color: var(--accent); }
+  .logo span { color: var(--text); }
+  .prog-badge { background: var(--border); border-radius: 20px; padding: 4px 12px; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+  .prog-badge b { color: var(--accent); }
+
+  main { flex: 1; display: flex; flex-direction: column; padding: 16px; gap: 14px; max-width: 500px; margin: 0 auto; width: 100%; }
+
+  /* ── 업로드 화면 ── */
+  #upload-screen { display: flex; flex-direction: column; gap: 18px; align-items: center; justify-content: center; flex: 1; padding: 30px 0; }
+  .upload-icon { font-size: 4.5rem; animation: float 3s ease-in-out infinite; }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  .upload-title { font-size: 1.4rem; font-weight: 900; text-align: center; line-height: 1.5; }
+  .upload-title span { color: var(--accent); }
+
+  .format-box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px; width: 100%; font-size: 0.82rem; line-height: 1.9;
+  }
+  .format-box .ftitle { font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+  .format-box code { background: var(--border); padding: 2px 7px; border-radius: 4px; font-family: monospace; color: var(--blue); font-size: 0.78rem; }
+  .format-box .ex { color: var(--muted); font-size: 0.75rem; margin-top: 8px; }
+
+  .upload-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #000; font-weight: 900; font-size: 1.1rem;
+    border: none; border-radius: 14px; padding: 18px;
+    cursor: pointer; width: 100%;
+    box-shadow: 0 4px 20px rgba(240,165,0,0.3);
+    font-family: 'Noto Sans KR', sans-serif;
+    transition: transform 0.1s;
+  }
+  .upload-btn:active { transform: scale(0.97); }
+  #file-input { display: none; }
+
+  .upload-hint { color: var(--muted); font-size: 0.78rem; text-align: center; line-height: 1.7; }
+
+  /* ── 피킹 화면 ── */
+  #picking-screen { display: none; flex-direction: column; gap: 14px; }
+
+  .top-bar { display: flex; align-items: center; gap: 10px; }
+  .prog-wrap { flex: 1; background: var(--border); border-radius: 8px; height: 7px; overflow: hidden; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 8px; transition: width 0.4s ease; }
+  .btn-change {
+    background: var(--panel); color: var(--muted); font-size: 0.72rem; font-weight: 700;
+    border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px;
+    cursor: pointer; font-family: 'Noto Sans KR', sans-serif; white-space: nowrap;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .btn-change:hover { color: var(--accent); border-color: var(--accent); }
+
+  .item-card {
+    background: var(--panel); border: 2px solid var(--accent); border-radius: 20px;
+    padding: 24px 20px; text-align: center;
+    box-shadow: 0 0 30px rgba(240,165,0,0.12);
+    position: relative; overflow: hidden;
+  }
+  .item-card::before {
+    content: ''; position: absolute; top: -30px; right: -30px;
+    width: 100px; height: 100px;
+    background: radial-gradient(circle, rgba(240,165,0,0.12), transparent 70%);
+    pointer-events: none;
+  }
+  .item-num-label { font-size: 0.7rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+  .barcode-display { font-family: 'Bebas Neue', sans-serif; font-size: 3rem; color: var(--accent); line-height: 1; letter-spacing: 2px; text-shadow: 0 0 20px rgba(240,165,0,0.4); }
+  .qty-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; }
+  .qty-label { color: var(--muted); font-size: 0.9rem; }
+  .qty-num { font-size: 2.2rem; font-weight: 900; color: var(--blue); }
+  .raw-badge { margin-top: 10px; font-size: 0.75rem; color: var(--muted); background: var(--bg); border-radius: 6px; padding: 5px 10px; display: inline-block; font-family: monospace; }
+
+  .voice-box {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .mic-btn {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: var(--border); border: none; cursor: pointer;
+    font-size: 1.5rem; display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s, transform 0.1s; flex-shrink: 0;
+  }
+  .mic-btn.listening { background: rgba(88,166,255,0.25); animation: pulse-ring 1.2s ease-in-out infinite; }
+  @keyframes pulse-ring { 0%,100% { box-shadow: 0 0 0 0 rgba(88,166,255,0.4); } 50% { box-shadow: 0 0 0 10px rgba(88,166,255,0); } }
+  .mic-btn:active { transform: scale(0.93); }
+  .voice-info { flex: 1; }
+  .voice-txt { font-size: 0.85rem; color: var(--muted); line-height: 1.4; }
+  .voice-txt.heard { color: var(--green); font-weight: 700; }
+  .voice-txt.error { color: var(--red); }
+  .voice-hint { font-size: 0.7rem; color: var(--muted); margin-top: 3px; }
+
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn-ok, .btn-retry {
+    border: none; border-radius: 14px; padding: 18px 10px;
+    cursor: pointer; font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 900; font-size: 1.2rem;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    transition: transform 0.1s;
+  }
+  .btn-ok { background: linear-gradient(135deg, #1f6feb, #388bfd); color: white; box-shadow: 0 4px 16px rgba(56,139,253,0.3); }
+  .btn-retry { background: linear-gradient(135deg, #da3633, #f85149); color: white; box-shadow: 0 4px 16px rgba(248,81,73,0.3); }
+  .btn-ok:active, .btn-retry:active { transform: scale(0.96); }
+  .btn-ok small, .btn-retry small { font-size: 0.62rem; font-weight: 400; opacity: 0.85; }
+
+  .btn-speak {
+    background: var(--panel); color: var(--accent); font-weight: 700; font-size: 0.95rem;
+    border: 1px solid var(--accent); border-radius: 12px; padding: 12px;
+    cursor: pointer; width: 100%; font-family: 'Noto Sans KR', sans-serif;
+  }
+  .btn-speak:active { background: rgba(240,165,0,0.1); }
+
+  .list-card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .list-hdr { padding: 9px 14px; font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; }
+  .list-item { display: flex; align-items: center; padding: 9px 14px; border-bottom: 1px solid var(--border); gap: 8px; font-size: 0.82rem; }
+  .list-item:last-child { border-bottom: none; }
+  .list-item.done { opacity: 0.4; }
+  .list-item.current { background: rgba(240,165,0,0.07); }
+  .li-idx { width: 20px; height: 20px; border-radius: 50%; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 700; flex-shrink: 0; }
+  .list-item.done .li-idx { background: var(--green); color: #000; }
+  .list-item.current .li-idx { background: var(--accent); color: #000; animation: pop 0.3s ease; }
+  @keyframes pop { 0% { transform: scale(0.6); } 100% { transform: scale(1); } }
+  .li-barcode { flex: 1; font-weight: 700; }
+  .li-qty { color: var(--blue); font-weight: 700; }
+
+  /* ── 완료 화면 ── */
+  #done-screen { display: none; flex-direction: column; align-items: center; justify-content: center; flex: 1; gap: 18px; text-align: center; padding: 40px 0; }
+  .done-emoji { font-size: 5rem; animation: bounce 1s ease infinite; }
+  @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+  .done-title { font-size: 2rem; font-weight: 900; color: var(--green); }
+  .done-sub { color: var(--muted); line-height: 1.7; font-size: 0.9rem; }
+  .done-stats { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px 24px; width: 100%; }
+  .done-stat-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 0.9rem; border-bottom: 1px solid var(--border); }
+  .done-stat-row:last-child { border-bottom: none; }
+  .done-stat-row b { color: var(--accent); }
+  .btn-new { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #000; font-weight: 900; font-size: 1rem; border: none; border-radius: 14px; padding: 16px; cursor: pointer; font-family: 'Noto Sans KR', sans-serif; width: 100%; }
+  .btn-new:active { opacity: 0.9; }
+
+  /* 토스트 */
+  .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--green); color: #000; font-weight: 700; padding: 11px 26px; border-radius: 28px; font-size: 0.9rem; transition: transform 0.3s ease; z-index: 999; white-space: nowrap; pointer-events: none; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.red { background: var(--red); color: white; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">PICK<span>ING</span></div>
+  <div style="display:flex;align-items:center;gap:7px;">
+    <div id="wake-badge" style="font-size:0.68rem;color:#7d8590;background:#21262d;border:1px solid #30363d;border-radius:12px;padding:3px 9px;">💤 화면꺼짐방지 대기중</div>
+    <div class="prog-badge" id="prog-badge">파일 대기중</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- 업로드 화면 -->
+  <div id="upload-screen">
+    <div class="upload-icon">📦</div>
+    <div class="upload-title">피킹리스트 업로드하면<br><span>바로 시작!</span></div>
+
+    <div class="format-box">
+      <div class="ftitle">📋 엑셀 컬럼 형식</div>
+      <code>F열</code> 업체바코드 &nbsp;|&nbsp; <code>G열</code> 의뢰총수량<br>
+      (헤더 1행 자동 제외)
+      <div class="ex">
+        예시: 브론-@JP-0000-1 → <b>"골뱅이 JP 일번, 1개"</b><br>
+        예시: 브론-TS-00-556 &nbsp;→ <b>"TS 오오육번, 1개"</b>
+      </div>
+    </div>
+
+    <button class="upload-btn" onclick="document.getElementById('file-input').click()">
+      📂 피킹리스트 엑셀 불러오기
+    </button>
+    <input type="file" id="file-input" accept=".xlsx,.xls">
+
+    <div class="upload-hint">
+      .xlsx / .xls 파일 지원<br>
+      크롬 브라우저에서 열어주세요 (음성인식 지원)
+    </div>
+  </div>
+
+  <!-- 피킹 화면 -->
+  <div id="picking-screen">
+    <div class="top-bar">
+      <div class="prog-wrap"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+      <button class="btn-change" onclick="changeFile()">📂 파일변경</button>
+    </div>
+
+    <div class="item-card">
+      <div class="item-num-label">업체 바코드</div>
+      <div class="barcode-display" id="bc-display">-</div>
+      <div class="qty-row">
+        <span class="qty-label">수량</span>
+        <span class="qty-num" id="qty-display">-</span>
+        <span class="qty-label">개</span>
+      </div>
+      <div class="raw-badge" id="raw-display">-</div>
+    </div>
+
+    <div class="voice-box">
+      <button class="mic-btn" id="mic-btn" onclick="toggleVoice()">🎤</button>
+      <div class="voice-info">
+        <div class="voice-txt" id="voice-txt">🎤 버튼을 눌러 음성인식 시작</div>
+        <div class="voice-hint">"다음" → 다음 항목 &nbsp;|&nbsp; "다시" → 반복 &nbsp;|&nbsp; 🔴 누르면 OFF</div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-ok" onclick="goNext()">✅ OK<small>다음으로</small></button>
+      <button class="btn-retry" onclick="retrySpeak()">🔁 다시<small>다시 읽기</small></button>
+    </div>
+
+    <button class="btn-speak" onclick="speakCurrent()">🔊 다시 읽어주기</button>
+
+    <div class="list-card">
+      <div class="list-hdr"><span>피킹 목록</span><span id="list-cnt">-</span></div>
+      <div id="pick-list"></div>
+    </div>
+  </div>
+
+  <!-- 완료 화면 -->
+  <div id="done-screen">
+    <div class="done-emoji">🎉</div>
+    <div class="done-title">피킹 완료!</div>
+    <div class="done-sub" id="done-sub">수고하셨습니다! 💪</div>
+    <div class="done-stats" id="done-stats"></div>
+    <button class="btn-new" onclick="changeFile()">📂 새 피킹리스트 불러오기</button>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<!-- SheetJS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+let ITEMS = [];
+let idx = 0;
+let recog = null;
+let listening = false;
+
+// ── 파일 읽기 ──
+document.getElementById('file-input').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const data = new Uint8Array(ev.target.result);
+      const wb = XLSX.read(data, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+
+      const parsed = [];
+      for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        if (!row) continue;
+        const barcode = row[5]; // F열
+        const qty = row[6];     // G열
+        if (!barcode || !qty) continue;
+        const bStr = String(barcode).trim();
+        const qNum = parseInt(qty);
+        if (!bStr || isNaN(qNum) || qNum <= 0) continue;
+        parsed.push({ raw: bStr, barcode: formatBarcode(bStr), qty: qNum });
+      }
+
+      if (parsed.length === 0) {
+        showToast('⚠️ 데이터 없음! F열/G열 확인해주세요', true);
+        return;
+      }
+
+      ITEMS = parsed;
+      idx = 0;
+      startPicking(file.name);
+    } catch(err) {
+      showToast('❌ 파일 오류: ' + err.message, true);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  e.target.value = ''; // 같은 파일 재업로드 가능하게
+});
+
+// ── 바코드 표시용 포맷 ──
+function formatBarcode(raw) {
+  const parts = raw.split('-');
+  if (parts.length < 2) return raw;
+  const brand = parts[0];
+  const cat = parts[1].replace('@', '@');
+  const last = parts[parts.length - 1];
+  return `${brand} ${cat}-${last}`;
+}
+
+// ── TTS용 텍스트 ──
+const numToKo = {'0':'영','1':'일','2':'이','3':'삼','4':'사','5':'오','6':'육','7':'칠','8':'팔','9':'구'};
+
+function buildSpeechText(item) {
+  const parts = item.raw.split('-');
+  if (parts.length < 3) return `${item.raw}, ${item.qty}개`;
+
+  const brand = parts[0];                          // 브론
+  const catRaw = parts[1];                         // @JP, @TS, TS, AC 등
+  const lastNum = parts[parts.length - 1];         // 마지막 번호
+
+  // 카테고리: @붙으면 골뱅이 붙여서 읽기
+  const catSpoken = catRaw.startsWith('@')
+    ? '골뱅이 ' + catRaw.slice(1)   // @JP → 골뱅이 JP
+    : catRaw;                        // TS, AC 그대로
+
+  // 번호 낱자 읽기: 556 → 오오육
+  const numSpoken = lastNum.split('').map(d => numToKo[d] || d).join('');
+
+  return `${catSpoken} ${numSpoken}번, ${item.qty}개`;
+}
+
+// ── 피킹 시작 ──
+function startPicking(filename) {
+  document.getElementById('upload-screen').style.display = 'none';
+  document.getElementById('done-screen').style.display = 'none';
+  document.getElementById('picking-screen').style.display = 'flex';
+  updateCard();
+  renderList();
+  autoRestart = true; // 자동 재시작 ON
+  setTimeout(() => { speakCurrent(); }, 500); // TTS 읽고 → 자동으로 음성인식 시작
+}
+
+// ── 카드 업데이트 ──
+function updateCard() {
+  if (idx >= ITEMS.length) { showDone(); return; }
+  const it = ITEMS[idx];
+  document.getElementById('bc-display').textContent = it.barcode;
+  document.getElementById('qty-display').textContent = it.qty;
+  document.getElementById('raw-display').textContent = it.raw;
+  const pct = (idx / ITEMS.length) * 100;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-badge').innerHTML = `<b>${idx+1}</b> / ${ITEMS.length}`;
+  document.getElementById('list-cnt').textContent = `${idx+1}/${ITEMS.length}`;
+  renderList();
+}
+
+// ── 목록 렌더링 ──
+function renderList() {
+  const el = document.getElementById('pick-list');
+  const start = Math.max(0, idx - 1);
+  const end = Math.min(ITEMS.length, idx + 6);
+  let html = '';
+  for (let i = start; i < end; i++) {
+    const it = ITEMS[i];
+    const cls = i < idx ? 'done' : i === idx ? 'current' : '';
+    const idxTxt = i < idx ? '✓' : (i+1);
+    html += `<div class="list-item ${cls}">
+      <div class="li-idx">${idxTxt}</div>
+      <div class="li-barcode">${it.barcode}</div>
+      <div class="li-qty">${it.qty}개</div>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+// ── TTS ──
+function speakCurrent() {
+  if (idx >= ITEMS.length) return;
+  window.speechSynthesis.cancel();
+  const text = buildSpeechText(ITEMS[idx]);
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.lang = 'ko-KR'; utt.rate = 1.15; utt.pitch = 1.0; utt.volume = 1.0;
+  const voices = window.speechSynthesis.getVoices();
+  const ko = voices.find(v => v.lang === 'ko-KR') || voices.find(v => v.lang.startsWith('ko'));
+  if (ko) utt.voice = ko;
+  utt.onstart = () => {
+    // 읽는 동안 음성인식 잠깐 멈춤 (혼선 방지)
+    if (recog && listening) { recog.abort(); }
+  };
+  utt.onend = () => { setTimeout(() => { if (autoRestart) startVoice(); }, 400); };
+  window.speechSynthesis.speak(utt);
+}
+
+// ── STT ──
+let autoRestart = false;
+
+function toggleVoice() {
+  if (listening || autoRestart) {
+    stopVoice();
+  } else {
+    startVoice();
+  }
+}
+
+function startVoice() {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    setVoiceTxt('이 브라우저는 음성인식 미지원 (Chrome 사용해주세요)', 'error'); return;
+  }
+  if (listening) return;
+
+  autoRestart = true;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recog = new SR();
+  recog.lang = 'ko-KR'; recog.continuous = false; recog.interimResults = false; recog.maxAlternatives = 5;
+
+  recog.onstart = () => {
+    listening = true;
+    document.getElementById('mic-btn').classList.add('listening');
+    document.getElementById('mic-btn').textContent = '🔴';
+    setVoiceTxt('🎤 항상 듣는 중... "다음" 또는 "다시"');
+  };
+
+  recog.onresult = (e) => {
+    const results = Array.from(e.results[0]).map(r => r.transcript.toLowerCase().trim());
+    const heard = results[0];
+    setVoiceTxt(`"${heard}" 인식됨 ✔`, 'heard');
+    const okW = ['ok','okay','오케이','오케','확인','다음','완료','넘어가','네','예','맞아','좋아'];
+    const retryW = ['다시','반복','재생','뭐라고','못들었','잘못','다시요'];
+    if (okW.some(w => results.some(r => r.includes(w)))) goNext();
+    else if (retryW.some(w => results.some(r => r.includes(w)))) retrySpeak();
+    // 명령어 아니면 onend에서 자동 재시작
+  };
+
+  recog.onerror = (e) => {
+    listening = false;
+    if (e.error === 'not-allowed') {
+      autoRestart = false;
+      document.getElementById('mic-btn').classList.remove('listening');
+      document.getElementById('mic-btn').textContent = '🎤';
+      setVoiceTxt('🚫 마이크 권한 필요 — 브라우저 설정 확인', 'error');
+    }
+    // no-speech, network 등은 onend에서 재시작 처리
+  };
+
+  recog.onend = () => {
+    listening = false;
+    if (autoRestart) {
+      // 읽는 중이 아닐 때만 바로 재시작
+      setTimeout(() => { if (autoRestart) startVoice(); }, 200);
+    } else {
+      document.getElementById('mic-btn').classList.remove('listening');
+      document.getElementById('mic-btn').textContent = '🎤';
+    }
+  };
+
+  try { recog.start(); } catch(e) { listening = false; }
+}
+
+function stopVoice() {
+  autoRestart = false;
+  if (recog) recog.abort();
+  listening = false;
+  document.getElementById('mic-btn').classList.remove('listening');
+  document.getElementById('mic-btn').textContent = '🎤';
+  setVoiceTxt('🎤 버튼을 눌러 음성인식 시작');
+}
+
+function setVoiceTxt(txt, cls='') {
+  const el = document.getElementById('voice-txt');
+  el.textContent = txt;
+  el.className = 'voice-txt' + (cls ? ' ' + cls : '');
+}
+
+// ── 다음 ──
+function goNext() {
+  if (recog) recog.abort(); // 인식만 중단, autoRestart는 유지
+  listening = false;
+  showToast('✅ OK!');
+  idx++;
+  if (idx >= ITEMS.length) { showDone(); return; }
+  updateCard();
+  setTimeout(() => speakCurrent(), 350); // TTS 읽고 → 자동으로 음성인식 재시작
+}
+
+// ── 다시 ──
+function retrySpeak() {
+  if (recog) recog.abort(); // 인식만 중단, autoRestart는 유지
+  listening = false;
+  showToast('🔁 다시 읽어드릴게요');
+  setTimeout(() => speakCurrent(), 300); // TTS 읽고 → 자동으로 음성인식 재시작
+}
+
+// ── 완료 ──
+function showDone() {
+  window.speechSynthesis.cancel(); stopVoice();
+  document.getElementById('picking-screen').style.display = 'none';
+  document.getElementById('done-screen').style.display = 'flex';
+  document.getElementById('prog-badge').innerHTML = '완료 🎉';
+
+  // 통계
+  const total = ITEMS.length;
+  const totalQty = ITEMS.reduce((s, it) => s + it.qty, 0);
+  const cats = {};
+  ITEMS.forEach(it => {
+    const cat = it.raw.split('-')[1].replace('@','@');
+    cats[cat] = (cats[cat] || 0) + 1;
+  });
+  let statsHtml = `<div class="done-stat-row"><span>총 항목 수</span><b>${total}개</b></div>`;
+  statsHtml += `<div class="done-stat-row"><span>총 수량</span><b>${totalQty}개</b></div>`;
+  Object.entries(cats).forEach(([k,v]) => {
+    statsHtml += `<div class="done-stat-row"><span>${k} 라인</span><b>${v}개</b></div>`;
+  });
+  document.getElementById('done-stats').innerHTML = statsHtml;
+  document.getElementById('done-sub').textContent = `총 ${total}개 항목 피킹 완료! 수고하셨습니다 💪`;
+
+  const utt = new SpeechSynthesisUtterance('피킹이 모두 완료됐습니다. 수고하셨습니다!');
+  utt.lang = 'ko-KR';
+  window.speechSynthesis.speak(utt);
+}
+
+// ── 파일 변경 ──
+function changeFile() {
+  window.speechSynthesis.cancel(); stopVoice();
+  ITEMS = []; idx = 0;
+  document.getElementById('picking-screen').style.display = 'none';
+  document.getElementById('done-screen').style.display = 'none';
+  document.getElementById('upload-screen').style.display = 'flex';
+  document.getElementById('prog-badge').textContent = '파일 대기중';
+}
+
+// ── 토스트 ──
+function showToast(msg, isRed=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isRed ? ' red' : '');
+  setTimeout(() => t.className = 'toast' + (isRed ? ' red' : ''), 1600);
+}
+
+window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+
+// ── 화면 꺼짐 방지 (WakeLock) ──
+let wakeLock = null;
+
+async function requestWakeLock() {
+  if ('wakeLock' in navigator) {
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => {
+        wakeLock = null; // release되면 null로 초기화
+        updateWakeBadge(false);
+      });
+      console.log('화면 꺼짐 방지 ON');
+      updateWakeBadge(true);
+    } catch (err) {
+      console.log('WakeLock 실패:', err);
+      updateWakeBadge(false);
+    }
+  }
+}
+
+function updateWakeBadge(on) {
+  const el = document.getElementById('wake-badge');
+  if (!el) return;
+  if (on) {
+    el.textContent = '🔆 화면꺼짐방지 ON';
+    el.style.color = '#3fb950';
+    el.style.borderColor = '#3fb950';
+  } else {
+    el.textContent = '💤 화면꺼짐방지 꺼짐';
+    el.style.color = '#f85149';
+    el.style.borderColor = '#f85149';
+  }
+}
+
+// 화면이 다시 보일 때 자동 재취득 + 음성인식 재시작
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'visible') {
+    // WakeLock 재취득 (null이거나 released 상태면)
+    if (!wakeLock || wakeLock.released) {
+      await requestWakeLock();
+    }
+    // 피킹 진행 중이었고 음성인식이 꺼져있으면 자동 재시작
+    const pickingVisible = document.getElementById('picking-screen').style.display !== 'none';
+    if (pickingVisible && autoRestart && !listening) {
+      setTimeout(() => {
+        if (autoRestart && !listening) startVoice();
+      }, 600);
+    }
+  }
+});
+
+// 페이지 로드 시 바로 실행
+requestWakeLock();
+</script>
+</body>
+</html>
